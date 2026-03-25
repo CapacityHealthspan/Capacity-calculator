@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Longevity VO2 Logic Cube</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-8">
+    <div class="max-w-2xl mx-auto bg-slate-800 rounded-xl shadow-2xl p-8 border border-slate-700">
+        <h1 class="text-3xl font-bold text-blue-400 mb-2">Longevity Logic Cube</h1>
+        <p class="text-slate-400 mb-8 text-sm">Calculate your required peak $VO_2$ Max to maintain your lifestyle at age 80.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Current Age</label>
+                <input type="number" id="age" class="w-full bg-slate-900 border border-slate-700 rounded p-2 focus:border-blue-500 outline-none" placeholder="e.g. 58">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Current VO2 Max</label>
+                <input type="number" id="currentVo2" class="w-full bg-slate-900 border border-slate-700 rounded p-2 focus:border-blue-500 outline-none" placeholder="e.g. 38">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Height (Inches)</label>
+                <input type="number" id="height" class="w-full bg-slate-900 border border-slate-700 rounded p-2 focus:border-blue-500 outline-none" placeholder="73">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Waist (Inches)</label>
+                <input type="number" id="waist" class="w-full bg-slate-900 border border-slate-700 rounded p-2 focus:border-blue-500 outline-none" placeholder="33">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Target Activity at Age 80</label>
+                <select id="activity" class="w-full bg-slate-900 border border-slate-700 rounded p-2 focus:border-blue-500 outline-none">
+                    <option value="3.5">Basic Mobility (Walking/Gardening) - 3.5 METs</option>
+                    <option value="5.5">Active Living (Hiking/Grandkids) - 5.5 METs</option>
+                    <option value="7.5">Alpine Skiing / Tennis - 7.5 METs</option>
+                    <option value="10.0">High Performance - 10.0 METs</option>
+                </select>
+            </div>
+        </div>
+
+        <button onclick="calculateLongevity()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all shadow-lg shadow-blue-900/20">
+            Run Logic Cube Analysis
+        </button>
+
+        <div id="results" class="hidden mt-10 border-t border-slate-700 pt-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-slate-900 p-4 rounded-lg">
+                    <p class="text-slate-500 text-xs uppercase font-bold">Target VO2 Today</p>
+                    <p id="targetOutput" class="text-3xl font-mono text-blue-400">--</p>
+                </div>
+                <div class="bg-slate-900 p-4 rounded-lg">
+                    <p class="text-slate-500 text-xs uppercase font-bold">Current Gap</p>
+                    <p id="gapOutput" class="text-3xl font-mono text-white">--</p>
+                </div>
+            </div>
+            <div id="statusBox" class="mt-4 p-4 rounded-lg text-center font-bold"></div>
+        </div>
+    </div>
+
+    <script>
+        function calculateLongevity() {
+            const age = parseFloat(document.getElementById('age').value);
+            const currentVo2 = parseFloat(document.getElementById('currentVo2').value);
+            const height = parseFloat(document.getElementById('height').value);
+            const waist = parseFloat(document.getElementById('waist').value);
+            const activityMets = parseFloat(document.getElementById('activity').value);
+
+            if (!age || !currentVo2) { alert('Please fill in age and current VO2'); return; }
+
+            // 1. Determine Decline Rate based on Waist-to-Height Ratio
+            let declineRate = (waist / height > 0.5) ? 0.12 : 0.08; 
+            
+            // 2. Calculate Required VO2 at 80 (70% buffer for Alpine, 60% for others)
+            const buffer = (activityMets >= 7.5) ? 0.70 : 0.60;
+            const requiredAt80 = (activityMets * 3.5) / buffer;
+
+            // 3. Project Today's Requirement: Required = Today * (1-decline)^decades
+            // Today = Required / (1-decline)^decades
+            const decadesTo80 = (80 - age) / 10;
+            const targetToday = requiredAt80 / Math.pow((1 - declineRate), decadesTo80);
+            
+            const gap = currentVo2 - targetToday;
+
+            // Display Results
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('targetOutput').innerText = targetToday.toFixed(1);
+            document.getElementById('gapOutput').innerText = gap.toFixed(1);
+            
+            const statusBox = document.getElementById('statusBox');
+            if (gap >= 0) {
+                statusBox.innerText = "PATH SECURE: You are on track for your age-80 goals.";
+                statusBox.className = "mt-4 p-4 rounded-lg text-center font-bold bg-green-900 text-green-200";
+            } else {
+                statusBox.innerText = "TRAINING REQUIRED: You need to increase peak aerobic capacity.";
+                statusBox.className = "mt-4 p-4 rounded-lg text-center font-bold bg-red-900 text-red-200";
+            }
+        }
+    </script>
+</body>
+</html>
